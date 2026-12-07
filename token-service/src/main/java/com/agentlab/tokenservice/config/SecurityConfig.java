@@ -10,6 +10,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.oauth2.server.authorization.config.annotation.web.configurers.OAuth2AuthorizationServerConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
 /** 授权服务器端点 + 表单登录。 */
@@ -36,7 +37,8 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain defaultSecurityFilterChain(
+            HttpSecurity http, AuthServerProperties properties) throws Exception {
         http.authorizeHttpRequests(
                         authorize ->
                                 authorize.requestMatchers(
@@ -44,7 +46,15 @@ public class SecurityConfig {
                                         .permitAll()
                                         .anyRequest()
                                         .authenticated())
-                .formLogin(Customizer.withDefaults());
+                .formLogin(Customizer.withDefaults())
+                // 演示环境允许 GET /logout；生产建议改为 POST + CSRF。
+                .logout(
+                        logout ->
+                                logout.logoutRequestMatcher(
+                                                new AntPathRequestMatcher("/logout", "GET"))
+                                        .logoutSuccessUrl(properties.logoutRedirectUri())
+                                        .invalidateHttpSession(true)
+                                        .deleteCookies("JSESSIONID"));
         return http.build();
     }
 }

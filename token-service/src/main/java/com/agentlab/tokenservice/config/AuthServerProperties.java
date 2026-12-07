@@ -15,7 +15,8 @@ public record AuthServerProperties(
         String mcpClientId,
         List<String> mcpRedirectUris,
         String serviceClientId,
-        String serviceClientSecret) {
+        String serviceClientSecret,
+        String logoutRedirectUri) {
 
     public AuthServerProperties {
         if (user == null || user.isBlank()) {
@@ -50,6 +51,9 @@ public record AuthServerProperties(
         }
         if (serviceClientSecret == null || serviceClientSecret.isBlank()) {
             serviceClientSecret = "service-secret";
+        }
+        if (logoutRedirectUri == null || logoutRedirectUri.isBlank()) {
+            logoutRedirectUri = "/login?logout";
         }
     }
 }

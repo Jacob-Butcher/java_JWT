@@ -30,6 +30,7 @@ services:
       AUTH_MCP_REDIRECT_URIS: ${AUTH_MCP_REDIRECT_URIS:-http://127.0.0.1:8080/callback,http://localhost:8080/callback,http://127.0.0.1:8081/callback,http://localhost:8081/callback}
       AUTH_SERVICE_CLIENT_ID: ${AUTH_SERVICE_CLIENT_ID:-service-client}
       AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:-service-secret}
+      AUTH_LOGOUT_REDIRECT_URI: ${AUTH_LOGOUT_REDIRECT_URI:-http://localhost:8081/login}
     ports:
       - "${TOKEN_PORT:-9000}:9000"
     # 生产建议固定签名 key，避免容器重启后旧 token 失效：
