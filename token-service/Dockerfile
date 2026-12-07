@@ -3,6 +3,7 @@ WORKDIR /build
 COPY pom.xml .
 COPY tool-gateway/pom.xml tool-gateway/pom.xml
 COPY token-service/pom.xml token-service/pom.xml
+COPY java-agent/pom.xml java-agent/pom.xml
 RUN mvn -q -pl token-service -am dependency:go-offline
 COPY token-service/src token-service/src
 RUN mvn -q -pl token-service -am -DskipTests package

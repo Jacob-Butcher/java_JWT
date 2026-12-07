@@ -64,9 +64,48 @@ GATEWAY_TOOLS_FILE=/path/to/tools.yaml GATEWAY_ALLOWED_HOSTS=api.example.com \
 
 > 从项目根用 `mvn -pl tool-gateway spring-boot:run` 时工作目录是根目录,需显式设置 `GATEWAY_TOOLS_FILE=tool-gateway/tools.yaml`。
 
-## Docker
+## Docker Compose（token-service + tool-gateway）
 
-构建上下文是项目根目录:
+根目录 `docker-compose.yml` 一次启动认证服务器与 MCP 网关（不包含 java-agent）：
+
+```bash
+cp .env.example .env          # 可按需修改端口、demo 凭据
+docker compose up -d --build
+docker compose ps
+docker compose logs -f token-service tool-gateway
+```
+
+验证：
+
+```bash
+curl -s http://localhost:9000/oauth2/jwks
+curl -s http://localhost:8082/health
+
+TOKEN=$(curl -s -X POST http://localhost:9000/oauth2/token \
+  -u 'service-client:service-secret' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  -d 'grant_type=client_credentials&scope=tools%3Aread' | jq -r .access_token)
+
+curl -s "http://localhost:8082/weather?city=北京" -H "Authorization: Bearer $TOKEN"
+```
+
+- 默认端口：token-service `9000`、gateway `8082`。
+- 宿主机端口被占用时：
+
+  ```bash
+  TOKEN_PORT=19000 GATEWAY_PORT=18082 \
+  AUTH_ISSUER=http://localhost:19000 \
+  docker compose up -d --build
+  ```
+
+  `AUTH_ISSUER` 必须与 token-service 的实际公开地址一致。
+- `tool-gateway/tools.yaml` 以只读方式挂载，修改后 `docker compose restart tool-gateway` 即可生效。
+- 网关默认只允许 `127.0.0.1`；要调用宿主机服务时设置
+  `GATEWAY_ALLOWED_HOSTS=127.0.0.1,host.docker.internal`。
+- 生产部署请挂载固定的 RSA JWK 文件并设置 `AUTH_KEY_FILE`，否则容器重启后旧 token 会失效。
+- 使用临时 key 时，重建 token-service 后 gateway 可能短暂 401（JWKS 缓存最长 5 分钟）；开发期可 `docker compose restart tool-gateway` 立即恢复。
+
+单独构建镜像（不使用 compose）：
 
 ```bash
 docker build -f tool-gateway/Dockerfile -t agentlab/tool-gateway .

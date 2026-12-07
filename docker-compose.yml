@@ -1,0 +1,68 @@
+# token-service + tool-gateway 本地/服务器联调栈。
+#
+# 默认：
+#   docker compose up -d --build
+#   curl localhost:9000/oauth2/jwks
+#   curl localhost:8082/health
+#
+# 宿主机 9000/8082 已被占用时，换端口（AUTH_ISSUER 必须一起改）：
+#   TOKEN_PORT=19000 GATEWAY_PORT=18082 \
+#   AUTH_ISSUER=http://localhost:19000 \
+#   docker compose up -d --build
+name: java-tool-gateway
+
+services:
+  token-service:
+    build:
+      context: .
+      dockerfile: token-service/Dockerfile
+    environment:
+      # 浏览器访问 token-service 的地址，必须与 JWT 的 iss 一致
+      AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:9000}
+      AUTH_USER: ${AUTH_USER:-demo}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-demo}
+      AUTH_TENANT_ID: ${AUTH_TENANT_ID:-t1}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-agentlab-mcp}
+      AUTH_KEY_ID: ${AUTH_KEY_ID:-auth-server-1}
+      # 留空则每次启动生成临时 RSA key；生产建议挂载固定 JWK 文件
+      AUTH_KEY_FILE: ${AUTH_KEY_FILE:-}
+      AUTH_MCP_CLIENT_ID: ${AUTH_MCP_CLIENT_ID:-mcp-client}
+      AUTH_MCP_REDIRECT_URIS: ${AUTH_MCP_REDIRECT_URIS:-http://127.0.0.1:8080/callback,http://localhost:8080/callback,http://127.0.0.1:8081/callback,http://localhost:8081/callback}
+      AUTH_SERVICE_CLIENT_ID: ${AUTH_SERVICE_CLIENT_ID:-service-client}
+      AUTH_SERVICE_CLIENT_SECRET: ${AUTH_SERVICE_CLIENT_SECRET:-service-secret}
+    ports:
+      - "${TOKEN_PORT:-9000}:9000"
+    # 生产建议固定签名 key，避免容器重启后旧 token 失效：
+    # volumes:
+    #   - ./token-service/keys/private.jwk:/app/private.jwk:ro
+    # 并在 .env 设置 AUTH_KEY_FILE=/app/private.jwk
+    restart: unless-stopped
+
+  tool-gateway:
+    build:
+      context: .
+      dockerfile: tool-gateway/Dockerfile
+    environment:
+      GATEWAY_TOOLS_FILE: /app/tools.yaml
+      # 本仓库 tools.yaml 的 get_weather 调用自身 127.0.0.1:8082；
+      # 若要调用宿主机服务，再加 host.docker.internal
+      GATEWAY_ALLOWED_HOSTS: ${GATEWAY_ALLOWED_HOSTS:-127.0.0.1}
+      GATEWAY_ALLOW_PRIVATE_HOSTS: ${GATEWAY_ALLOW_PRIVATE_HOSTS:-false}
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:-}
+      GATEWAY_DEFAULT_TIMEOUT: ${GATEWAY_DEFAULT_TIMEOUT:-10s}
+      GATEWAY_MAX_RESPONSE_BYTES: ${GATEWAY_MAX_RESPONSE_BYTES:-262144}
+      # issuer 是 JWT 里的字符串；JWKS 走容器网络
+      GATEWAY_TOKEN_ISSUER: ${AUTH_ISSUER:-http://localhost:9000}
+      GATEWAY_TOKEN_JWKS_URI: http://token-service:9000/oauth2/jwks
+      GATEWAY_TOKEN_AUDIENCE: ${AUTH_AUDIENCE:-agentlab-mcp}
+      GATEWAY_PASSTHROUGH_HEADERS: ${GATEWAY_PASSTHROUGH_HEADERS:-Authorization}
+    ports:
+      - "${GATEWAY_PORT:-8082}:8082"
+    volumes:
+      # 改 tools.yaml 后 restart 即可生效，不需要重新 build 镜像
+      - ./tool-gateway/tools.yaml:/app/tools.yaml:ro
+    depends_on:
+      - token-service
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

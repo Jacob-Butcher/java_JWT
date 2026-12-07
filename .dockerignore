@@ -2,3 +2,6 @@
 .idea/
 **/*.iml
 .git/
+**/.env
+**/.env.local
+
