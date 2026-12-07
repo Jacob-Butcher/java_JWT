@@ -40,6 +40,7 @@ curl -s http://localhost:9000/oauth2/jwks | jq
 | `GET /oauth2/jwks` | RSA 公钥 |
 | `GET /userinfo` | OIDC userinfo(需要 `openid` scope) |
 | `GET /login` | 表单登录 |
+| `GET /logout` | 退出登录，清 `JSESSIONID` 并跳转 `AUTH_LOGOUT_REDIRECT_URI` |
 | `GET /health` | 探活 |
 
 ## 客户端
@@ -179,6 +180,7 @@ curl -s -X POST http://localhost:9000/oauth2/token \
 | `AUTH_MCP_REDIRECT_URIS` | `http://127.0.0.1:8080/callback,http://localhost:8080/callback,http://127.0.0.1:8081/callback,http://localhost:8081/callback` | 逗号分隔；8081 对应 Docker 部署的 Python agent-lab |
 | `AUTH_SERVICE_CLIENT_ID` | `service-client` | 服务间 client |
 | `AUTH_SERVICE_CLIENT_SECRET` | `service-secret` | 服务间 secret |
+| `AUTH_LOGOUT_REDIRECT_URI` | `/login?logout` | 退出登录后的跳转地址；建议设为 Python 应用首页 |
 
 ## 迁移说明(从轻量 JWT 服务)
 

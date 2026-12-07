@@ -28,6 +28,9 @@ auth:
   service-client-id: ${AUTH_SERVICE_CLIENT_ID:service-client}
   service-client-secret: ${AUTH_SERVICE_CLIENT_SECRET:service-secret}
 
+  # 退出登录后跳回 Python 应用；默认回 token-service 登录页
+  logout-redirect-uri: ${AUTH_LOGOUT_REDIRECT_URI:/login?logout}
+
 logging:
   level:
     com.agentlab.tokenservice: INFO
