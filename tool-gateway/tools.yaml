@@ -3,6 +3,8 @@
 tools:
   - name: get_weather
     description: 查询指定城市的天气。
+    # 调用方 JWT 必须包含该 scope；service-client 默认只有 tools:read
+    requiredScopes: [tools:read]
     inputSchema:
       type: object
       properties:

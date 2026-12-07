@@ -22,7 +22,8 @@ class TargetUrlValidatorTest {
                         Duration.ofSeconds(10),
                         1024,
                         List.of("Authorization"),
-                        "/mcp");
+                        "/mcp",
+                        null);
         return new TargetUrlValidator(properties);
     }
 

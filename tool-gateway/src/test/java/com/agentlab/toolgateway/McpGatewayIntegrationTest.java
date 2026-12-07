@@ -88,6 +88,8 @@ class McpGatewayIntegrationTest {
         registry.add("gateway.allowed-hosts", () -> "localhost:" + TARGET_PORT);
         registry.add("gateway.admin-token", () -> "test-admin");
         registry.add("gateway.passthrough-headers", () -> "Authorization");
+        // 本测试只验证 MCP 行为；鉴权由 McpGatewaySecurityTest 覆盖。
+        registry.add("gateway.auth.enabled", () -> "false");
     }
 
     @LocalServerPort int port;

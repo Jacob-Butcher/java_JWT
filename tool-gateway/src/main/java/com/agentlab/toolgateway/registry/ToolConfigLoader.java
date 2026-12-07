@@ -119,13 +119,38 @@ public class ToolConfigLoader {
             throw new ToolConfigException(where + ".request.timeoutSeconds must be between 1 and 300");
         }
 
+        List<String> requiredScopes =
+                stringList(raw.get("requiredScopes"), where + ".requiredScopes");
+        List<String> requiredRoles =
+                stringList(raw.get("requiredRoles"), where + ".requiredRoles");
         ToolDefinition.Response response = parseResponse(raw.get("response"), where);
         return new ToolDefinition(
                 name,
                 description,
                 inputSchema,
+                requiredScopes,
+                requiredRoles,
                 new ToolDefinition.Request(method, url, query, headers, body, timeout),
                 response);
+    }
+
+    private List<String> stringList(Object value, String where) {
+        if (value == null) {
+            return List.of();
+        }
+        Object resolved = resolveEnv(value);
+        if (!(resolved instanceof List<?> items)) {
+            throw new ToolConfigException(where + " must be a list");
+        }
+        List<String> result = new ArrayList<>(items.size());
+        for (Object item : items) {
+            String text = item == null ? null : String.valueOf(item).trim();
+            if (text == null || text.isEmpty()) {
+                throw new ToolConfigException(where + " must not contain blank values");
+            }
+            result.add(text);
+        }
+        return List.copyOf(result);
     }
 
     private ToolDefinition.Response parseResponse(Object value, String where) {

@@ -28,6 +28,17 @@ public final class ToolSpecFactory {
                 .tool(tool)
                 .callHandler(
                         (exchange, request) -> {
+                            // tools/list 也可以按权限过滤，但 handler 校验才是最终边界。
+                            if (!ToolAuthorization.authorized(
+                                    definition, exchange.transportContext())) {
+                                return McpSchema.CallToolResult.builder()
+                                        .content(
+                                                java.util.List.of(
+                                                        new McpSchema.TextContent(
+                                                                "forbidden: insufficient scope or role")))
+                                        .isError(true)
+                                        .build();
+                            }
                             Object progressToken = request.progressToken();
                             ProgressReporter progress =
                                     progressToken == null

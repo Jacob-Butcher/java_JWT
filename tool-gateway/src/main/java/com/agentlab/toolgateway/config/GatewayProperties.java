@@ -14,7 +14,8 @@ public record GatewayProperties(
         Duration defaultTimeout,
         Integer maxResponseBytes,
         List<String> passthroughHeaders,
-        String mcpEndpoint) {
+        String mcpEndpoint,
+        Auth auth) {
 
     public GatewayProperties {
         if (toolsFile == null || toolsFile.isBlank()) {
@@ -37,6 +38,28 @@ public record GatewayProperties(
         }
         if (mcpEndpoint == null || mcpEndpoint.isBlank()) {
             mcpEndpoint = "/mcp";
+        }
+        if (auth == null) {
+            auth = new Auth(null, null, null, null);
+        }
+    }
+
+    /** Auth Server 签发的 JWT 校验配置；enabled=false 仅用于本地调试与测试。 */
+    public record Auth(Boolean enabled, String issuerUri, String jwkSetUri, String audience) {
+
+        public Auth {
+            if (enabled == null) {
+                enabled = true;
+            }
+            if (issuerUri == null || issuerUri.isBlank()) {
+                issuerUri = "http://localhost:9000";
+            }
+            if (jwkSetUri == null || jwkSetUri.isBlank()) {
+                jwkSetUri = "http://localhost:9000/oauth2/jwks";
+            }
+            if (audience == null || audience.isBlank()) {
+                audience = "agentlab-mcp";
+            }
         }
     }
 }

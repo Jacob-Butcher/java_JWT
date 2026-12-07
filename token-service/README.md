@@ -122,15 +122,17 @@ curl -s -X POST http://localhost:9000/oauth2/token \
 }
 ```
 
-## Gateway 集成
+## Gateway 集成(已实现)
 
-1. 增加 `spring-boot-starter-oauth2-resource-server`
-2. `issuer-uri: http://localhost:9000`
-3. `/mcp` 要求 Bearer token
-4. `contextExtractor` 注入 `sub/tenant_id/roles/scope`
-5. tool handler 按 `requiredScopes` / `requiredRoles` 鉴权
+`tool-gateway` 已作为 Resource Server 接入:
 
-完整代码见 Gateway 根目录 [`GATEWAY_JWT_PATCH.md`](../GATEWAY_JWT_PATCH.md)。
+1. `/mcp` 要求 `Authorization: Bearer <access_token>`
+2. 校验签名、`iss`、`aud`、过期时间
+3. `sub/tenant_id/scope/roles` 注入 MCP 工具上下文
+4. 工具按 `requiredScopes` / `requiredRoles` 鉴权
+
+`java-agent` 用 `service-client` 走 `client_credentials` 自动取 token 并刷新；
+配置项见 [`java-agent/README.md`](../java-agent/README.md)。
 
 ## MCP 客户端配置
 
@@ -174,7 +176,7 @@ curl -s -X POST http://localhost:9000/oauth2/token \
 | `AUTH_KEY_ID` | `auth-server-1` | JWKS kid |
 | `AUTH_KEY_FILE` | 空 | RSA private JWK JSON;为空则临时 key |
 | `AUTH_MCP_CLIENT_ID` | `mcp-client` | MCP public client |
-| `AUTH_MCP_REDIRECT_URIS` | `http://127.0.0.1:8080/callback,http://localhost:8080/callback` | 逗号分隔 |
+| `AUTH_MCP_REDIRECT_URIS` | `http://127.0.0.1:8080/callback,http://localhost:8080/callback,http://127.0.0.1:8081/callback,http://localhost:8081/callback` | 逗号分隔；8081 对应 Docker 部署的 Python agent-lab |
 | `AUTH_SERVICE_CLIENT_ID` | `service-client` | 服务间 client |
 | `AUTH_SERVICE_CLIENT_SECRET` | `service-secret` | 服务间 secret |
 

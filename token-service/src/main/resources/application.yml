@@ -22,7 +22,7 @@ auth:
 
   # MCP 客户端（public + PKCE + authorization_code）
   mcp-client-id: ${AUTH_MCP_CLIENT_ID:mcp-client}
-  mcp-redirect-uris: ${AUTH_MCP_REDIRECT_URIS:http://127.0.0.1:8080/callback,http://localhost:8080/callback}
+  mcp-redirect-uris: ${AUTH_MCP_REDIRECT_URIS:http://127.0.0.1:8080/callback,http://localhost:8080/callback,http://127.0.0.1:8081/callback,http://localhost:8081/callback}
 
   # 服务间 client_credentials 客户端
   service-client-id: ${AUTH_SERVICE_CLIENT_ID:service-client}

@@ -6,12 +6,16 @@ services:
       context: ..
       dockerfile: java-agent/Dockerfile
     environment:
-      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:?DASHSCOPE_API_KEY is required}
       DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
       CHAT_MODEL: ${CHAT_MODEL:-qwen-plus}
-      # 通过宿主机已发布的 8082 访问 agent-lab MCP 服务；
-      # MCP 在另一台机器时，在 .env 或启动前覆盖 AGENTLAB_MCP_URL。
+      # token-service 在宿主机 9000；client_credentials 获取 Gateway JWT
+      TOKEN_URI: ${TOKEN_URI:-http://host.docker.internal:9000/oauth2/token}
+      MCP_CLIENT_ID: ${MCP_CLIENT_ID:-service-client}
+      MCP_CLIENT_SECRET: ${MCP_CLIENT_SECRET:-service-secret}
+      MCP_SCOPE: ${MCP_SCOPE:-tools:read}
+      # 通过宿主机已发布的 8082 访问 MCP Gateway；
+      # Gateway 在另一台机器时，在 .env 或启动前覆盖 AGENTLAB_MCP_URL。
       AGENTLAB_MCP_URL: ${AGENTLAB_MCP_URL:-http://host.docker.internal:8082/mcp}
       SERVER_PORT: "8090"
     # Linux Docker 引擎通过该映射解析 host.docker.internal；Docker Desktop 原生支持。

@@ -1,5 +1,9 @@
 # Gateway JWT 校验补丁说明
 
+> 状态:**已合入** `tool-gateway`。本文保留为设计与实现说明;实际代码见
+> `tool-gateway/src/main/java/com/agentlab/toolgateway/config/SecurityConfig.java`、
+> `McpConfig.java`、`mcp/ToolAuthorization.java`。在此基础上额外增加了 audience 校验。
+
 目标:让 `localhost:8082/mcp` 只接受 Auth Server(Spring Authorization Server)签发的 JWT,并把用户/租户/scope 注入工具调用上下文。
 
 ## 1. 增加依赖

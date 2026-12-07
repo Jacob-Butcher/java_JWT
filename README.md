@@ -8,7 +8,7 @@ MCP 工具网关 + Spring Authorization Server 的 Maven 多模块项目。
 |---|---|---|
 | `tool-gateway/` | 8082 | 配置驱动的 MCP Tool Gateway：把 `tools.yaml` 中的 HTTP API 暴露为 MCP tools |
 | `token-service/` | 9000 | Spring Authorization Server：OAuth 2.1 / OIDC，签发用户与服务 token |
-| `java-agent/` | 8090 | Java 客服（Spring Boot + LangChain4j）：通过 MCP 调用 Gateway 的 `search_knowledge_base`，SSE 流式回答 |
+| `java-agent/` | 8090 | Java 客服（Spring Boot + LangChain4j）：用 `client_credentials` 取 JWT，通过 MCP 调用 Gateway 的 `search_knowledge_base`，SSE 流式回答 |
 
 根 `pom.xml` 是 parent/aggregator，继承 `spring-boot-starter-parent`。
 
@@ -42,6 +42,17 @@ mvn spring-boot:run
 # 终端 C：Java 客服（需要 Gateway 暴露 search_knowledge_base）
 cd java-agent
 mvn spring-boot:run
+```
+
+鉴权链路：`java-agent` 用 `service-client` / `service-secret` 向 token-service 取
+`tools:read` token，作为 Bearer 调 Gateway；Gateway 校验 issuer/audience 后执行工具。
+本地 mvn 运行时如需改地址，设置：
+
+```bash
+AGENTLAB_MCP_URL=http://127.0.0.1:8082/mcp \
+TOKEN_URI=http://127.0.0.1:9000/oauth2/token \
+MCP_CLIENT_SECRET=service-secret \
+DASHSCOPE_API_KEY=... mvn -pl java-agent spring-boot:run
 ```
 
 Gateway 默认读取当前目录的 `tools.yaml`;如需换配置:

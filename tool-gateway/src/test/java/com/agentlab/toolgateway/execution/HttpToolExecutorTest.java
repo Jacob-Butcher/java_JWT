@@ -64,7 +64,8 @@ class HttpToolExecutorTest {
                         Duration.ofSeconds(2),
                         64,
                         List.of("Authorization"),
-                        "/mcp");
+                        "/mcp",
+                        null);
         HttpClient client = new HttpClientConfig().httpClient(properties);
         executor =
                 new HttpToolExecutor(
@@ -198,6 +199,8 @@ class HttpToolExecutorTest {
                 name,
                 name,
                 Map.of("type", "object"),
+                List.of(),
+                List.of(),
                 new ToolDefinition.Request(
                         method,
                         "http://localhost:" + port + path,

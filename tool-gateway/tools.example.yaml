@@ -4,6 +4,7 @@
 tools:
   - name: get_weather
     description: 查询指定城市的天气。
+    requiredScopes: [tools:read]
     inputSchema:
       type: object
       properties:
@@ -24,6 +25,8 @@ tools:
 
   - name: create_ticket
     description: 创建一条工单。
+    requiredScopes: [tickets:write]
+    requiredRoles: [SUPPORT]
     inputSchema:
       type: object
       properties:
@@ -43,6 +46,7 @@ tools:
   # 透传调用方 Authorization 的示例（默认 passthrough-headers 已包含 Authorization）
   - name: get_profile
     description: 获取当前调用方用户信息。
+    requiredScopes: [tools:read]
     inputSchema:
       type: object
       properties: {}

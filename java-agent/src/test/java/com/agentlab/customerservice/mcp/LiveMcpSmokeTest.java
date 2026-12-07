@@ -11,15 +11,19 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
-/** 可选集成测试：设置 AGENTLAB_MCP_URL / ADMIN_TOKEN 后验证真实 MCP 握手与返回结构。 */
+/** 可选集成测试：设置 AGENTLAB_MCP_URL / AGENTLAB_MCP_TOKEN 后验证真实 MCP 握手与返回结构。 */
 @EnabledIfEnvironmentVariable(named = "AGENTLAB_MCP_URL", matches = ".+")
+@EnabledIfEnvironmentVariable(named = "AGENTLAB_MCP_TOKEN", matches = ".+")
 class LiveMcpSmokeTest {
 
     @Test
     void searchToolReturnsJson() {
         var transport = StreamableHttpMcpTransport.builder()
                 .url(System.getenv("AGENTLAB_MCP_URL"))
-                .customHeaders(Map.of("Authorization", "Bearer " + System.getenv("ADMIN_TOKEN")))
+                .customHeaders(
+                        Map.of(
+                                "Authorization",
+                                "Bearer " + System.getenv("AGENTLAB_MCP_TOKEN")))
                 .timeout(Duration.ofSeconds(30))
                 .setHttpVersion1_1()
                 .build();

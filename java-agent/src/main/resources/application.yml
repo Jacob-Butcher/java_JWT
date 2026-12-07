@@ -16,8 +16,13 @@ agentlab:
     timeout-seconds: ${JAVA_AGENT_LLM_TIMEOUT:120}
   mcp:
     url: ${AGENTLAB_MCP_URL:http://127.0.0.1:8082/mcp}
-    token: ${ADMIN_TOKEN:}
     timeout-seconds: ${JAVA_AGENT_MCP_TIMEOUT:60}
+    # 服务账号：通过 client_credentials 从 token-service 获取 Gateway JWT
+    auth:
+      token-uri: ${TOKEN_URI:http://localhost:9000/oauth2/token}
+      client-id: ${MCP_CLIENT_ID:service-client}
+      client-secret: ${MCP_CLIENT_SECRET:service-secret}
+      scope: ${MCP_SCOPE:tools:read}
   chat:
     top-k: ${JAVA_AGENT_TOP_K:5}
     max-history-messages: ${JAVA_AGENT_MAX_HISTORY:20}

@@ -16,6 +16,10 @@ import java.util.Map;
 import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /** MCP Streamable HTTP 与工具注册。 */
 @Configuration
@@ -29,6 +33,27 @@ public class McpConfig {
                 .contextExtractor(
                         request -> {
                             Map<String, Object> context = new LinkedHashMap<>();
+
+                            // Spring Security 在请求线程上解析 JWT；把身份写入工具上下文，
+                            // 供工具级鉴权与目标 API 的租户/用户路由使用。
+                            Authentication authentication =
+                                    SecurityContextHolder.getContext().getAuthentication();
+                            if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
+                                Jwt jwt = jwtAuthentication.getToken();
+                                putIfPresent(context, "sub", jwt.getSubject());
+                                putIfPresent(context, "tenant_id", jwt.getClaimAsString("tenant_id"));
+                                // SAS 对 client_credentials 签发的 scope 是数组，用户 token 是空格分隔字符串，
+                                // 原样传递，由 ToolAuthorization 统一归一化。
+                                Object scope = jwt.getClaim("scope");
+                                if (scope != null) {
+                                    context.put("scope", scope);
+                                }
+                                List<String> roles = jwt.getClaimAsStringList("roles");
+                                if (roles != null) {
+                                    context.put("roles", roles);
+                                }
+                            }
+
                             for (String name : properties.passthroughHeaders()) {
                                 if (name == null || name.isBlank()) {
                                     continue;
@@ -41,6 +66,12 @@ public class McpConfig {
                             return McpTransportContext.create(context);
                         })
                 .build();
+    }
+
+    private static void putIfPresent(Map<String, Object> context, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            context.put(key, value);
+        }
     }
 
     @Bean

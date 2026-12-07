@@ -40,7 +40,10 @@ public record AuthServerProperties(
             mcpRedirectUris =
                     List.of(
                             "http://127.0.0.1:8080/callback",
-                            "http://localhost:8080/callback");
+                            "http://localhost:8080/callback",
+                            // Docker 部署的 Python agent-lab：宿主机 8081 映射容器 8080
+                            "http://127.0.0.1:8081/callback",
+                            "http://localhost:8081/callback");
         }
         if (serviceClientId == null || serviceClientId.isBlank()) {
             serviceClientId = "service-client";

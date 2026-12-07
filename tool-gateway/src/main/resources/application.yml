@@ -24,6 +24,12 @@ gateway:
   # 从入站 MCP 请求透传给目标 API 的头
   passthrough-headers: ${GATEWAY_PASSTHROUGH_HEADERS:Authorization}
   mcp-endpoint: ${GATEWAY_MCP_ENDPOINT:/mcp}
+  # /mcp 的 JWT 校验；issuer/jwks 必须与 token-service 一致
+  auth:
+    enabled: ${GATEWAY_AUTH_ENABLED:true}
+    issuer-uri: ${GATEWAY_TOKEN_ISSUER:http://localhost:9000}
+    jwk-set-uri: ${GATEWAY_TOKEN_JWKS_URI:http://localhost:9000/oauth2/jwks}
+    audience: ${GATEWAY_TOKEN_AUDIENCE:agentlab-mcp}
 
 logging:
   level:

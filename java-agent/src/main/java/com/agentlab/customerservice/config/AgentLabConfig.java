@@ -2,6 +2,7 @@ package com.agentlab.customerservice.config;
 
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
+import com.agentlab.customerservice.mcp.ServiceTokenProvider;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
@@ -25,11 +26,12 @@ public class AgentLabConfig {
     private static final Logger log = LoggerFactory.getLogger(AgentLabConfig.class);
 
     @Bean(destroyMethod = "close")
-    public McpClient mcpClient(AgentLabProperties props) {
-        require(props.mcp().token(), "ADMIN_TOKEN 未配置：无法访问 agentlab MCP 服务");
+    public McpClient mcpClient(AgentLabProperties props, ServiceTokenProvider tokenProvider) {
         var transport = StreamableHttpMcpTransport.builder()
                 .url(props.mcp().url())
-                .customHeaders(Map.of("Authorization", "Bearer " + props.mcp().token()))
+                // 每次请求都重新取 header，token 刷新后无需重建 MCP 连接。
+                .customHeaders(
+                        () -> Map.of("Authorization", "Bearer " + tokenProvider.getToken()))
                 .timeout(Duration.ofSeconds(props.mcp().timeoutSeconds()))
                 .setHttpVersion1_1()
                 .build();

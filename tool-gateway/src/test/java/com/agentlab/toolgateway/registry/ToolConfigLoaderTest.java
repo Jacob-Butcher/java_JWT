@@ -29,7 +29,8 @@ class ToolConfigLoaderTest {
                         Duration.ofSeconds(10),
                         1024,
                         List.of("Authorization"),
-                        "/mcp");
+                        "/mcp",
+                        null);
         return new ToolConfigLoader(properties, new TargetUrlValidator(properties));
     }
 
@@ -64,6 +65,36 @@ class ToolConfigLoaderTest {
         assertThat(tool.request().query()).containsEntry("q", "{{msg}}");
         assertThat(tool.request().timeoutSeconds()).isEqualTo(3);
         assertThat(tool.inputSchema()).containsKey("properties");
+    }
+
+    @Test
+    void loadsRequiredScopesAndRoles() throws Exception {
+        String yaml =
+                """
+                tools:
+                  - name: update_ticket
+                    requiredScopes: [tickets:write]
+                    requiredRoles: [SUPPORT]
+                    request: { method: POST, url: http://localhost:8080/tickets }
+                """;
+        List<ToolDefinition> tools = loader(yaml, List.of("localhost")).load();
+
+        assertThat(tools.getFirst().requiredScopes()).containsExactly("tickets:write");
+        assertThat(tools.getFirst().requiredRoles()).containsExactly("SUPPORT");
+    }
+
+    @Test
+    void rejectsBlankRequiredScope() throws Exception {
+        String yaml =
+                """
+                tools:
+                  - name: echo
+                    requiredScopes: [" "]
+                    request: { method: GET, url: http://localhost:8080/a }
+                """;
+        assertThatThrownBy(() -> loader(yaml, List.of("localhost")).load())
+                .isInstanceOf(ToolConfigException.class)
+                .hasMessageContaining("requiredScopes");
     }
 
     @Test

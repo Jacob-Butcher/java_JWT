@@ -19,7 +19,11 @@ class KnowledgeRetrieverTest {
     private AgentLabProperties props() {
         return new AgentLabProperties(
                 new AgentLabProperties.Llm("http://llm", "key", "qwen-plus", 60),
-                new AgentLabProperties.Mcp("http://mcp", "token", 30),
+                new AgentLabProperties.Mcp(
+                        "http://mcp",
+                        30,
+                        new AgentLabProperties.Mcp.Auth(
+                                "http://token", "client", "secret", "tools:read")),
                 new AgentLabProperties.Chat(5, 20, 2000, 300));
     }
 

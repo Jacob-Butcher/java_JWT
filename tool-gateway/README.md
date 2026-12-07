@@ -3,6 +3,8 @@
 配置驱动的 **MCP Tool Gateway**:把 `tools.yaml` 里的 HTTP API 封装成 MCP tools,供 Claude Code / Cursor / 其他 agent 调用。
 
 - MCP Streamable HTTP:`POST /mcp`
+- JWT 鉴权:校验 `token-service` 签发的 Bearer token(issuer/audience);claims 注入工具上下文
+- 工具级权限:`tools.yaml` 中的 `requiredScopes` / `requiredRoles`
 - 配置驱动:启动时加载 `tools.yaml`;`POST /admin/reload` 热重载
 - 凭据透传:调用方 `Authorization` 等请求头转发给目标 API,网关不保存
 - 长任务进度:客户端在 `_meta.progressToken` 中传 token 时,网关发送 `notifications/progress`(0 → 0.5 → 1.0)
@@ -37,13 +39,15 @@ MCP 客户端配置(Claude Code / Cursor):
     "tool-gateway": {
       "type": "http",
       "url": "http://localhost:8082/mcp",
-      "headers": { "Authorization": "Bearer <你的上游 API Token>" }
+      "headers": { "Authorization": "Bearer <token-service 签发的 access_token>" }
     }
   }
 }
 ```
 
-> 网关本身不校验 `/mcp` 的 Authorization;该头按配置透传给目标 API。生产环境请在反代层加网关自身的鉴权。
+> `/mcp` 默认要求 JWT。取 token 见下方「鉴权」；只做本地联调可设
+> `GATEWAY_AUTH_ENABLED=false` 临时关闭校验。同一个 `Authorization` 会按
+> `passthrough-headers` 透传给目标 API。
 
 ## 配置
 
@@ -57,6 +61,10 @@ MCP 客户端配置(Claude Code / Cursor):
 | `GATEWAY_MAX_RESPONSE_BYTES` | `262144` | 单次响应最大字节数,超出截断 |
 | `GATEWAY_PASSTHROUGH_HEADERS` | `Authorization` | 透传给目标 API 的入站请求头 |
 | `GATEWAY_MCP_ENDPOINT` | `/mcp` | MCP 端点路径 |
+| `GATEWAY_AUTH_ENABLED` | `true` | 是否校验 `/mcp` 的 JWT;`false` 仅用于本地调试 |
+| `GATEWAY_TOKEN_ISSUER` | `http://localhost:9000` | 允许的 JWT issuer |
+| `GATEWAY_TOKEN_JWKS_URI` | `http://localhost:9000/oauth2/jwks` | JWKS 地址 |
+| `GATEWAY_TOKEN_AUDIENCE` | `agentlab-mcp` | 必须包含的 audience |
 
 ## tools.yaml
 
@@ -64,6 +72,8 @@ MCP 客户端配置(Claude Code / Cursor):
 tools:
   - name: get_weather
     description: 查询城市天气
+    requiredScopes: [tools:read]  # 调用方 JWT 必须含这些 scope
+    requiredRoles: [SUPPORT]      # 可选；与 token 的 roles claim 比较(忽略大小写)
     inputSchema:
       type: object
       properties:
@@ -95,6 +105,9 @@ tools:
 - 出站 HttpClient 不跟随重定向。
 - 非 2xx 返回 `isError=true`;错误信息不包含堆栈或凭据。
 - 透传头不会写入日志。
+- `/mcp` 校验 JWT 的签名、issuer、audience、过期时间;未认证返回 401。
+- 工具级 `requiredScopes` / `requiredRoles` 在 handler 内校验,缺权限返回 `isError=true`。
+- `/admin/**` 仍由独立的 `X-Admin-Token` 保护。
 
 ## 进度通知
 
@@ -140,10 +153,24 @@ cd token-service
 mvn spring-boot:run
 ```
 
-Gateway 的 Resource Server 配置、claims 注入与工具级 scope 校验代码见 [`GATEWAY_JWT_PATCH.md`](../GATEWAY_JWT_PATCH.md)。
+Gateway 作为 Resource Server 校验 JWT:
+
+- 取服务 token:
+
+  ```bash
+  TOKEN=$(curl -s -X POST http://localhost:9000/oauth2/token \
+    -u 'service-client:service-secret' \
+    -H 'Content-Type: application/x-www-form-urlencoded' \
+    -d 'grant_type=client_credentials&scope=tools%3Aread' | jq -r .access_token)
+  ```
+
+- 调用 MCP 时必须带 `Authorization: Bearer $TOKEN`。
+- token 中的 `sub` / `tenant_id` / `scope` / `roles` 会写入 `McpTransportContext`,
+  供工具级鉴权与目标 API 使用。
+- 用户 token 走 Authorization Code + PKCE(`mcp-client`),可获得 `tickets:write`。
 
 ## 当前限制
 
 - 不支持 OpenAPI 自动导入、gRPC/SQL executor、stdio transport。
-- 不支持自动重试；网关侧 JWT 鉴权需按 `../GATEWAY_JWT_PATCH.md` 合入。
+- 不支持自动重试。
 - 未接入 OTel/Langfuse(后续可加 Micrometer/OTel bridge)。
