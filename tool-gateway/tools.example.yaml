@@ -1,0 +1,52 @@
+## 示例：把 HTTP API 封装成 MCP tool。
+## 使用时复制为 tools.yaml，或设置 GATEWAY_TOOLS_FILE 指向本文件。
+## 注意：目标 Host 必须出现在 GATEWAY_ALLOWED_HOSTS 中。
+tools:
+  - name: get_weather
+    description: 查询指定城市的天气。
+    inputSchema:
+      type: object
+      properties:
+        city:
+          type: string
+          description: 城市名称，例如 北京
+      required: [city]
+    request:
+      method: GET
+      url: https://api.example.com/weather
+      query:
+        city: "{{city}}"
+      headers:
+        Accept: application/json
+      timeoutSeconds: 10
+    response:
+      jsonPath: "$.data"
+
+  - name: create_ticket
+    description: 创建一条工单。
+    inputSchema:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+      required: [title]
+    request:
+      method: POST
+      url: https://api.example.com/tickets
+      body:
+        title: "{{title}}"
+        description: "{{description}}"
+      timeoutSeconds: 15
+
+  # 透传调用方 Authorization 的示例（默认 passthrough-headers 已包含 Authorization）
+  - name: get_profile
+    description: 获取当前调用方用户信息。
+    inputSchema:
+      type: object
+      properties: {}
+    request:
+      method: GET
+      url: https://api.example.com/me
+      timeoutSeconds: 10

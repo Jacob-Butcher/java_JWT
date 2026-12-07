@@ -1,0 +1,33 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: agentlab-auth-server
+  security:
+    oauth2:
+      authorizationserver:
+        # 必须与 Gateway 校验的 issuer 完全一致
+        issuer: ${AUTH_ISSUER:http://localhost:9000}
+
+auth:
+  # 演示用户；生产请替换为数据库/LDAP/SSO 的 UserDetailsService
+  user: ${AUTH_USER:demo}
+  password: ${AUTH_PASSWORD:demo}
+  tenant-id: ${AUTH_TENANT_ID:t1}
+  audience: ${AUTH_AUDIENCE:agentlab-mcp}
+  key-id: ${AUTH_KEY_ID:auth-server-1}
+  # 可选：RSA private JWK JSON 文件；为空则启动时生成临时 key
+  key-file: ${AUTH_KEY_FILE:}
+
+  # MCP 客户端（public + PKCE + authorization_code）
+  mcp-client-id: ${AUTH_MCP_CLIENT_ID:mcp-client}
+  mcp-redirect-uris: ${AUTH_MCP_REDIRECT_URIS:http://127.0.0.1:8080/callback,http://localhost:8080/callback}
+
+  # 服务间 client_credentials 客户端
+  service-client-id: ${AUTH_SERVICE_CLIENT_ID:service-client}
+  service-client-secret: ${AUTH_SERVICE_CLIENT_SECRET:service-secret}
+
+logging:
+  level:
+    com.agentlab.tokenservice: INFO

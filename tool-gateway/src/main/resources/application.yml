@@ -1,0 +1,30 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: agentlab-tool-gateway
+  mvc:
+    problemdetails:
+      enabled: true
+
+gateway:
+  # tools.yaml 路径；可挂载到容器内覆盖
+  tools-file: ${GATEWAY_TOOLS_FILE:tools.yaml}
+  # 管理接口令牌；未配置时 /admin/* 返回 503
+  admin-token: ${GATEWAY_ADMIN_TOKEN:${ADMIN_TOKEN:}}
+  # 目标 API Host 白名单，逗号分隔；空列表会拒绝所有工具执行（失败关闭）
+  allowed-hosts: ${GATEWAY_ALLOWED_HOSTS:127.0.0.1}
+  # 允许调用内网/回环地址（仅限本地开发）
+  allow-private-hosts: ${GATEWAY_ALLOW_PRIVATE_HOSTS:false}
+  # 默认请求超时
+  default-timeout: ${GATEWAY_DEFAULT_TIMEOUT:10s}
+  # 单次响应最大字节数
+  max-response-bytes: ${GATEWAY_MAX_RESPONSE_BYTES:262144}
+  # 从入站 MCP 请求透传给目标 API 的头
+  passthrough-headers: ${GATEWAY_PASSTHROUGH_HEADERS:Authorization}
+  mcp-endpoint: ${GATEWAY_MCP_ENDPOINT:/mcp}
+
+logging:
+  level:
+    com.agentlab.toolgateway: INFO

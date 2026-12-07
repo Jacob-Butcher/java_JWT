@@ -1,0 +1,71 @@
+# Java Tool Gateway (multi-module)
+
+MCP 工具网关 + Spring Authorization Server 的 Maven 多模块项目。
+
+## 模块
+
+| 模块 | 端口 | 职责 |
+|---|---|---|
+| `tool-gateway/` | 8082 | 配置驱动的 MCP Tool Gateway：把 `tools.yaml` 中的 HTTP API 暴露为 MCP tools |
+| `token-service/` | 9000 | Spring Authorization Server：OAuth 2.1 / OIDC，签发用户与服务 token |
+| `java-agent/` | 8090 | Java 客服（Spring Boot + LangChain4j）：通过 MCP 调用 Gateway 的 `search_knowledge_base`，SSE 流式回答 |
+
+根 `pom.xml` 是 parent/aggregator，继承 `spring-boot-starter-parent`。
+
+## 构建与测试
+
+```bash
+cd java-tool-gateway
+mvn test                              # 构建三个模块并跑全部测试
+mvn -pl tool-gateway -am package      # 只打包 Gateway
+mvn -pl token-service -am package     # 只打包 Token Service
+mvn -pl java-agent -am package        # 只打包 Java Agent
+```
+
+产物:
+
+- `tool-gateway/target/tool-gateway.jar`
+- `token-service/target/token-service.jar`
+- `java-agent/target/java-agent.jar`
+
+## 本地运行
+
+```bash
+# 终端 A：Authorization Server
+cd token-service
+mvn spring-boot:run
+
+# 终端 B：Gateway
+cd tool-gateway
+mvn spring-boot:run
+
+# 终端 C：Java 客服（需要 Gateway 暴露 search_knowledge_base）
+cd java-agent
+mvn spring-boot:run
+```
+
+Gateway 默认读取当前目录的 `tools.yaml`;如需换配置:
+
+```bash
+GATEWAY_TOOLS_FILE=/path/to/tools.yaml GATEWAY_ALLOWED_HOSTS=api.example.com \
+  mvn -pl tool-gateway spring-boot:run
+```
+
+> 从项目根用 `mvn -pl tool-gateway spring-boot:run` 时工作目录是根目录,需显式设置 `GATEWAY_TOOLS_FILE=tool-gateway/tools.yaml`。
+
+## Docker
+
+构建上下文是项目根目录:
+
+```bash
+docker build -f tool-gateway/Dockerfile -t agentlab/tool-gateway .
+docker build -f token-service/Dockerfile -t agentlab/token-service .
+docker build -f java-agent/Dockerfile -t agentlab/java-agent .
+```
+
+## 文档
+
+- Gateway: [`tool-gateway/README.md`](tool-gateway/README.md)
+- Auth Server: [`token-service/README.md`](token-service/README.md)
+- Java Agent: [`java-agent/README.md`](java-agent/README.md)
+- Gateway JWT 校验补丁: [`GATEWAY_JWT_PATCH.md`](GATEWAY_JWT_PATCH.md)

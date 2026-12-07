@@ -1,0 +1,22 @@
+## 默认空配置：服务启动后不暴露任何工具。
+## 参考 tools.example.yaml 编写自己的工具，或通过 GATEWAY_TOOLS_FILE 指向其他文件。
+tools:
+  - name: get_weather
+    description: 查询指定城市的天气。
+    inputSchema:
+      type: object
+      properties:
+        city:
+          type: string
+          description: 城市名称，例如F z z北京
+      required: [city]
+    request:
+      method: GET
+      url: http://127.0.0.1:8082/weather
+      query:
+        city: "{{city}}"
+      headers:
+        Accept: application/json
+      timeoutSeconds: 10
+    response:
+      jsonPath: "$.data"
